@@ -1,45 +1,100 @@
+
 import { body, param } from "express-validator";
 
+// Valida el ID del usuario recibido por URL.
+export const validateUserId = [
+  param("id")
+    .isInt({ gt: 0 })
+    .withMessage("El ID debe ser un entero positivo")
+    .toInt(),
+];
 
-export const createUserValidators = [
-  body("name")
-    .notEmpty()
-    .withMessage("El nombre es obligatorio"),
+export const loginValidators = [
+  body().custom((value) => {
+    if (!value.email && !value.nombre_usuario) {
+      throw new Error("Debe ingresar email o nombre de usuario");
+    }
+
+    return true;
+  }),
 
   body("email")
-    .notEmpty()
-    .withMessage("El email es obligatorio")
+    .optional()
     .isEmail()
-    .withMessage("Debe ingresar un email válido"),
+    .withMessage("El email no tiene un formato válido"),
+
+  body("nombre_usuario")
+    .optional()
+    .isString()
+    .withMessage("El nombre de usuario debe ser texto"),
 
   body("password")
     .notEmpty()
     .withMessage("La contraseña es obligatoria")
-    .isLength({ min: 6 })
-    .withMessage("La contraseña debe tener al menos 6 caracteres"),
-]
+    .bail()
+    .isString()
+    .withMessage("La contraseña debe ser texto"),
+];
 
+// Valida el registro de un usuario.
+export const createUserValidators = [
+  body("id_persona")
+    .isInt({ gt: 0 })
+    .withMessage("La persona debe tener un ID válido")
+    .toInt(),
 
-export const updateUserValidators = [
-  body("name")
-    .optional()
+  body("nombre_usuario")
+    .trim()
     .notEmpty()
-    .withMessage("El nombre no puede estar vacío"),
+    .withMessage("El nombre de usuario es obligatorio")
+    .isLength({ max: 60 })
+    .withMessage("El nombre de usuario no puede superar 60 caracteres"),
+
+body("password")
+  .isString()
+  .withMessage("La contraseña debe ser texto")
+  .bail()
+  .isLength({ min: 8 })
+  .withMessage("La contraseña debe tener al menos 8 caracteres"),
+
+  body("id_rol")
+    .isInt({ gt: 0 })
+    .withMessage("Debe seleccionar un rol válido")
+    .toInt(),
+];
+
+// Valida los datos para actualizar un usuario.
+export const updateUserValidators = [
+  body("nombre_usuario")
+    .optional()
+    .trim()
+    .notEmpty()
+    .isLength({ max: 60 }),
 
   body("email")
-    .optional()
-    .isEmail()
-    .withMessage("Debe ingresar un email válido"),
+    .optional({ nullable: true })
+    .isEmail(),
+
+  body("nombres")
+    .optional({ nullable: true })
+    .isString()
+    .trim(),
+
+  body("apellidos")
+    .optional({ nullable: true })
+    .isString()
+    .trim(),
 
   body("password")
     .optional()
-    .isLength({ min: 6 })
-    .withMessage("La contraseña debe tener al menos 6 caracteres"),
-]
+    .isLength({ min: 8 }),
 
+  body("id_rol")
+    .optional()
+    .isInt({ gt: 0 })
+    .toInt(),
 
-export const validateUserId = [
-  param("id")
-    .isInt({ min: 1 })
-    .withMessage("El id debe ser un número entero positivo"),
-]
+  body("estado_usuario")
+    .optional()
+    .isIn(["ACTIVO", "INACTIVO", "BLOQUEADO"]),
+];

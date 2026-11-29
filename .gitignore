@@ -1,7 +1,13 @@
-node_modules
-# Keep environment variables out of version control
+node_modules/
+
+# Variables de entorno
 .env
 
+# Archivos generados
 /generated/prisma
 
-requests.http
+# Archivos de pruebas locales
+pruebas.http
+
+# Respaldo de migraciones antiguas
+respaldo_migraciones/

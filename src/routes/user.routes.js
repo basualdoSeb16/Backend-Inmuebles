@@ -1,12 +1,17 @@
+
 import { Router } from "express";
+
 import verifyToken from "../middleware/verifyToken.js";
-import authorizeRoles from "../middleware/authorizeRoles.js";
+import authorizePermission from "../middleware/authorizePermission.js";
 import validateFields from "../middleware/validateFields.js";
+
 import {
   createUserValidators,
   updateUserValidators,
   validateUserId,
+  loginValidators,
 } from "../validators/user.validators.js";
+
 import {
   getUsers,
   getUserById,
@@ -19,18 +24,72 @@ import {
 
 const router = Router();
 
-router.get("/user", verifyToken, authorizeRoles("SUPERADMIN"), getUsers);
+// Inicio de sesión: no requiere token.
+router.post(
+  "/auth/login",
+  loginValidators,
+  validateFields,
+  loginUser
+);
 
-router.get("/user/:id", verifyToken, authorizeRoles("SUPERADMIN"), validateUserId, validateFields, getUserById);
+// Registrar usuarios: solamente Superadmin.
+router.post(
+  "/user",
+  verifyToken,
+  authorizePermission("USUARIOS_GESTIONAR"),
+  createUserValidators,
+  validateFields,
+  registerUser
+);
 
-router.post("/user", createUserValidators, validateFields, registerUser);
+// Consultar usuarios: solamente Superadmin.
+router.get(
+  "/user",
+  verifyToken,
+  authorizePermission("USUARIOS_GESTIONAR"),
+  getUsers
+);
 
-router.post("/auth/login", loginUser);
+// Consultar un usuario por ID.
+router.get(
+  "/user/:id",
+  verifyToken,
+  authorizePermission("USUARIOS_GESTIONAR"),
+  validateUserId,
+  validateFields,
+  getUserById
+);
 
-router.put("/user/:id", verifyToken, authorizeRoles("SUPERADMIN"), validateUserId, updateUserValidators, validateFields, replaceUser);
+// Reemplazar datos de un usuario.
+router.put(
+  "/user/:id",
+  verifyToken,
+  authorizePermission("USUARIOS_GESTIONAR"),
+  validateUserId,
+  updateUserValidators,
+  validateFields,
+  replaceUser
+);
 
-router.patch("/user/:id", verifyToken, authorizeRoles("SUPERADMIN"), validateUserId, validateFields, updateUser);
+// Actualizar parcialmente un usuario.
+router.patch(
+  "/user/:id",
+  verifyToken,
+  authorizePermission("USUARIOS_GESTIONAR"),
+  validateUserId,
+  updateUserValidators,
+  validateFields,
+  updateUser
+);
 
-router.delete("/user/:id", verifyToken, authorizeRoles("SUPERADMIN"), validateUserId, validateFields, deleteUser);
+// Dar de baja un usuario.
+router.delete(
+  "/user/:id",
+  verifyToken,
+  authorizePermission("USUARIOS_GESTIONAR"),
+  validateUserId,
+  validateFields,
+  deleteUser
+);
 
 export default router;
