@@ -10,6 +10,8 @@ import {
   updateUserValidators,
   validateUserId,
   loginValidators,
+  forgotPasswordValidators,
+  resetPasswordValidators,
 } from "../validators/user.validators.js";
 
 import {
@@ -18,6 +20,8 @@ import {
   getAvailablePeopleForUser,
   registerUser,
   loginUser,
+  forgotPassword,
+  resetPassword,
   replaceUser,
   updateUser,
   deleteUser,
@@ -25,15 +29,24 @@ import {
 
 const router = Router();
 
-// Inicio de sesión: no requiere token.
+// Autenticación y recuperación de contraseña.
+router.post("/auth/login", loginValidators, validateFields, loginUser);
+
 router.post(
-  "/auth/login",
-  loginValidators,
+  "/auth/forgot-password",
+  forgotPasswordValidators,
   validateFields,
-  loginUser
+  forgotPassword
 );
 
-// Consultar personas disponibles para crear usuarios.
+router.post(
+  "/auth/reset-password",
+  resetPasswordValidators,
+  validateFields,
+  resetPassword
+);
+
+// Personas disponibles para crear usuarios.
 router.get(
   "/personas/disponibles-usuario",
   verifyToken,
@@ -41,7 +54,7 @@ router.get(
   getAvailablePeopleForUser
 );
 
-// Registrar usuarios: solamente Superadmin.
+// Gestión de usuarios.
 router.post(
   "/user",
   verifyToken,
@@ -51,7 +64,6 @@ router.post(
   registerUser
 );
 
-// Consultar usuarios: solamente Superadmin.
 router.get(
   "/user",
   verifyToken,
@@ -59,7 +71,6 @@ router.get(
   getUsers
 );
 
-// Consultar un usuario por ID.
 router.get(
   "/user/:id",
   verifyToken,
@@ -69,7 +80,6 @@ router.get(
   getUserById
 );
 
-// Reemplazar datos de un usuario.
 router.put(
   "/user/:id",
   verifyToken,
@@ -80,7 +90,6 @@ router.put(
   replaceUser
 );
 
-// Actualizar parcialmente un usuario.
 router.patch(
   "/user/:id",
   verifyToken,
@@ -91,7 +100,6 @@ router.patch(
   updateUser
 );
 
-// Dar de baja un usuario.
 router.delete(
   "/user/:id",
   verifyToken,

@@ -36,6 +36,44 @@ export const loginValidators = [
     .withMessage("La contraseña debe ser texto"),
 ];
 
+// Valida la solicitud de recuperación de contraseña.
+export const forgotPasswordValidators = [
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("El email es obligatorio")
+    .bail()
+    .isEmail()
+    .withMessage("El email no tiene un formato válido")
+    .normalizeEmail(),
+];
+
+// Valida el cambio de contraseña mediante el token.
+export const resetPasswordValidators = [
+  body("token")
+    .notEmpty()
+    .withMessage("El token es obligatorio")
+    .bail()
+    .isString()
+    .withMessage("El token debe ser texto")
+    .bail()
+    .isLength({ min: 64, max: 64 })
+    .withMessage("El token no tiene un formato válido")
+    .bail()
+    .isHexadecimal()
+    .withMessage("El token no tiene un formato válido"),
+
+  body("password")
+    .notEmpty()
+    .withMessage("La nueva contraseña es obligatoria")
+    .bail()
+    .isString()
+    .withMessage("La contraseña debe ser texto")
+    .bail()
+    .isLength({ min: 8 })
+    .withMessage("La contraseña debe tener al menos 8 caracteres"),
+];
+
 // Valida el registro de un usuario.
 export const createUserValidators = [
   body("id_persona")
@@ -50,12 +88,12 @@ export const createUserValidators = [
     .isLength({ max: 60 })
     .withMessage("El nombre de usuario no puede superar 60 caracteres"),
 
-body("password")
-  .isString()
-  .withMessage("La contraseña debe ser texto")
-  .bail()
-  .isLength({ min: 8 })
-  .withMessage("La contraseña debe tener al menos 8 caracteres"),
+  body("password")
+    .isString()
+    .withMessage("La contraseña debe ser texto")
+    .bail()
+    .isLength({ min: 8 })
+    .withMessage("La contraseña debe tener al menos 8 caracteres"),
 
   body("id_rol")
     .isInt({ gt: 0 })
