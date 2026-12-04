@@ -10,6 +10,8 @@ import {
   createDomicilioRepository,
   updateDomicilioRepository,
   deactivateDomicilio,
+  findDomicilioById,
+reactivateDomicilio,
 } from "../repositories/domicilios.repository.js";
 
 // Obtiene todos los domicilios activos.
@@ -171,5 +173,46 @@ export const deleteDomicilioService = async (id) => {
 
   return {
     mensaje: "Domicilio dado de baja correctamente",
+  };
+};
+
+// Reactiva un domicilio dado de baja.
+export const reactivarDomicilioService = async (id) => {
+  const domicilio = await findDomicilioById(id);
+
+  if (!domicilio) {
+    throw new AppError("Domicilio no encontrado", 404);
+  }
+
+  if (
+    domicilio.estado_domicilio === "ACTIVO" &&
+    domicilio.fecha_baja === null
+  ) {
+    throw new AppError("El domicilio ya está activo", 400);
+  }
+
+  const persona = await findActivePersona(domicilio.id_persona);
+
+  if (!persona) {
+    throw new AppError(
+      "No se puede reactivar el domicilio porque su persona asociada está inactiva",
+      400
+    );
+  }
+
+  const inmueblesAsociados = await countInmueblesByDomicilio(id);
+
+  if (inmueblesAsociados > 0) {
+    throw new AppError(
+      "No se puede reactivar el domicilio porque está asociado a un inmueble",
+      409
+    );
+  }
+
+  const domicilioActualizado = await reactivateDomicilio(id);
+
+  return {
+    mensaje: "Domicilio reactivado correctamente",
+    domicilio: domicilioActualizado,
   };
 };

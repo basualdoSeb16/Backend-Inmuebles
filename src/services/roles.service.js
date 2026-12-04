@@ -7,6 +7,7 @@ import {
   findRole,
   createRole,
   updateRole,
+  reactivateRole,
   countAssignedUsers,
   deactivateRole,
 } from "../repositories/roles.repository.js";
@@ -121,6 +122,43 @@ export const updateRoleService = async (id, body) => {
   } catch (error) {
     manejarErrorDuplicado(error);
   }
+};
+
+// PATCH /roles/:id/reactivar
+export const reactivateRoleService = async (id) => {
+  const idRol = Number(id);
+
+  const rol = await findRole(idRol);
+
+  if (!rol) {
+    throw new AppError("Rol no encontrado", 404);
+  }
+
+  // No permite recuperar roles principales del sistema.
+  if (rolesDelSistema.includes(rol.nombre_rol)) {
+    throw new AppError(
+      "No se necesita recuperar un rol principal del sistema",
+      400
+    );
+  }
+
+  // Comprueba que el rol realmente esté inactivo.
+  if (
+    rol.estado_rol === "ACTIVO" &&
+    rol.fecha_baja === null
+  ) {
+    throw new AppError(
+      "El rol ya se encuentra activo",
+      409
+    );
+  }
+
+  const rolReactivado = await reactivateRole(idRol);
+
+  return {
+    mensaje: "Rol recuperado correctamente. Sus permisos deben asignarse nuevamente.",
+    rol: rolReactivado,
+  };
 };
 
 // DELETE /roles/:id

@@ -2,6 +2,7 @@
 import {
   getUsersService,
   getUserByIdService,
+  getAvailablePeopleForUserService,
   registerUserService,
   loginUserService,
   replaceUserService,
@@ -15,6 +16,17 @@ export const getUsers = async (req, res, next) => {
     const usuarios = await getUsersService();
 
     res.status(200).json(usuarios);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/personas/disponibles-usuario
+export const getAvailablePeopleForUser = async (req, res, next) => {
+  try {
+    const personas = await getAvailablePeopleForUserService();
+
+    res.status(200).json(personas);
   } catch (error) {
     next(error);
   }
@@ -90,4 +102,3 @@ export const deleteUser = async (req, res, next) => {
     next(error);
   }
 };
-

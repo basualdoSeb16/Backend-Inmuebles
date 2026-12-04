@@ -60,6 +60,19 @@ export const updateRole = (id, data) => {
   });
 };
 
+// Reactiva un rol dado de baja.
+export const reactivateRole = (id) => {
+  return prisma.rol.update({
+    where: {
+      id_rol: id,
+    },
+    data: {
+      estado_rol: "ACTIVO",
+      fecha_baja: null,
+    },
+  });
+};
+
 // Cuenta los usuarios que tienen asignado el rol activamente.
 export const countAssignedUsers = (id) => {
   return prisma.usuario_rol.count({
@@ -96,3 +109,4 @@ export const deactivateRole = (id) => {
     });
   });
 };
+

@@ -5,6 +5,7 @@ import {
   createRoleService,
   updateRoleService,
   deleteRoleService,
+  reactivateRoleService,
 } from "../services/roles.service.js";
 
 // GET /roles
@@ -54,6 +55,17 @@ export const updateRole = async (req, res, next) => {
   }
 };
 
+// PATCH /roles/:id/reactivar
+export const reactivateRole = async (req, res, next) => {
+  try {
+    const resultado = await reactivateRoleService(req.params.id);
+
+    res.status(200).json(resultado);
+  } catch (error) {
+    next(error);
+  }
+};
+
 // DELETE /roles/:id
 export const deleteRole = async (req, res, next) => {
   try {
@@ -64,3 +76,4 @@ export const deleteRole = async (req, res, next) => {
     next(error);
   }
 };
+

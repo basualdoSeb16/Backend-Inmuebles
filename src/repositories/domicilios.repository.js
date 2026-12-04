@@ -1,13 +1,9 @@
 
 import { prisma } from "../db.js";
 
-// Obtiene todos los domicilios activos con los datos de la persona.
+// Obtiene todos los domicilios, activos e inactivos, con los datos de la persona.
 export const findAllDomicilios = () => {
   return prisma.domicilio.findMany({
-    where: {
-      estado_domicilio: "ACTIVO",
-      fecha_baja: null,
-    },
     include: {
       persona: true,
     },
@@ -94,6 +90,31 @@ export const deactivateDomicilio = (id) => {
     data: {
       estado_domicilio: "INACTIVO",
       fecha_baja: new Date(),
+    },
+  });
+};
+
+// Busca un domicilio por ID, aunque esté inactivo.
+export const findDomicilioById = (id) => {
+  return prisma.domicilio.findUnique({
+    where: {
+      id_domicilio: id,
+    },
+  });
+};
+
+// Reactiva un domicilio.
+export const reactivateDomicilio = (id) => {
+  return prisma.domicilio.update({
+    where: {
+      id_domicilio: id,
+    },
+    data: {
+      estado_domicilio: "ACTIVO",
+      fecha_baja: null,
+    },
+    include: {
+      persona: true,
     },
   });
 };

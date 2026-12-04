@@ -6,7 +6,8 @@ import AppError from "../utils/AppError.js";
 import {
   findAllUsers,
   findUserById,
-  findPersonaById,
+  findAvailablePeopleForUser,
+  findAvailablePersonaForUserById,
   findActiveRole,
   findExistingUser,
   findUserForLogin,
@@ -92,6 +93,11 @@ export const getUsersService = async () => {
   return usuarios.map(presentarUsuario);
 };
 
+// GET /api/personas/disponibles-usuario
+export const getAvailablePeopleForUserService = async () => {
+  return await findAvailablePeopleForUser();
+};
+
 // GET /api/user/:id
 export const getUserByIdService = async (id) => {
   const usuario = await findUserById(Number(id));
@@ -121,16 +127,20 @@ export const registerUserService = async (body) => {
     );
   }
 
-  const persona = await findPersonaById(Number(id_persona));
+  // Comprueba que la persona esté activa y no sea cliente,
+  // propietario ni tenga ya una cuenta de usuario.
+  const persona = await findAvailablePersonaForUserById(
+    Number(id_persona)
+  );
 
-  if (
-    !persona ||
-    persona.estado_persona !== "ACTIVO" ||
-    persona.fecha_baja
-  ) {
-    throw new AppError("La persona no existe o está inactiva", 400);
+  if (!persona) {
+    throw new AppError(
+      "La persona no está disponible para crear un usuario. Puede estar inactiva, ser cliente, propietario o tener ya una cuenta.",
+      400
+    );
   }
 
+  // También comprueba que el nombre de usuario no esté ocupado.
   const usuarioExistente = await findExistingUser(
     id_persona,
     nombre_usuario
@@ -315,6 +325,8 @@ const actualizarUsuario = async (id, datos) => {
   }
 
   await transaction(async (repo) => {
+    const hoy = new Date();
+
     if (Object.keys(dataUsuario).length > 0) {
       await repo.updateUser(id, dataUsuario);
     }
@@ -322,13 +334,12 @@ const actualizarUsuario = async (id, datos) => {
     if (Object.keys(dataPersona).length > 0) {
       await repo.updatePersona(actual.id_persona, {
         ...dataPersona,
-        fecha_actualizacion: new Date(),
+        fecha_actualizacion: hoy,
       });
     }
 
+    // Si se asigna un nuevo rol.
     if (id_rol !== undefined) {
-      const hoy = new Date();
-
       await repo.deactivateUserRoles(id, hoy);
 
       const relacionAnterior = await repo.findUserRole(
@@ -349,6 +360,32 @@ const actualizarUsuario = async (id, datos) => {
           fecha_alta: hoy,
         });
       }
+    }
+
+    // Si se da de baja, también se dan de baja sus roles.
+    else if (estado_usuario === "INACTIVO") {
+      await repo.deactivateUserRoles(id, hoy);
+    }
+
+    // Si se reactiva, se recupera su último rol activo.
+    else if (
+      estado_usuario === "ACTIVO" &&
+      actual.estado_usuario !== "ACTIVO"
+    ) {
+      const relacion = await repo.findLastInactiveUserRole(id);
+
+      if (!relacion) {
+        throw new AppError(
+          "No se puede reactivar el usuario porque no tiene un rol anterior disponible. Debe asignarle un rol activo.",
+          400
+        );
+      }
+
+      await repo.reactivateUserRole(
+        id,
+        relacion.id_rol,
+        hoy
+      );
     }
   });
 
@@ -382,7 +419,7 @@ export const replaceUserService = async (id, body) => {
     );
   }
 
-  await actualizarUsuario(Number(id), {
+  const usuario = await actualizarUsuario(Number(id), {
     nombre_usuario,
     email,
     nombres,
@@ -390,6 +427,11 @@ export const replaceUserService = async (id, body) => {
     password,
     id_rol,
   });
+
+  return {
+    mensaje: "Usuario reemplazado correctamente",
+    usuario,
+  };
 };
 
 // PATCH /api/user/:id

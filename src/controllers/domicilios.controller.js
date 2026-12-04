@@ -5,6 +5,7 @@ import {
   createDomicilioService,
   updateDomicilioService,
   deleteDomicilioService,
+  reactivarDomicilioService,
 } from "../services/domicilios.service.js";
 
 // GET /domicilios
@@ -71,3 +72,15 @@ export const deleteDomicilio = async (req, res, next) => {
   }
 };
 
+// POST /domicilios/:id/reactivar
+export const reactivarDomicilio = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const resultado = await reactivarDomicilioService(id);
+
+    res.status(200).json(resultado);
+  } catch (error) {
+    next(error);
+  }
+};
