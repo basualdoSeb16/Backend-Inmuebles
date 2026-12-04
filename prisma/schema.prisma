@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -6,7 +7,6 @@ datasource db {
   provider = "mysql"
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model alquiler {
   id_alquiler       Int                      @id @default(autoincrement())
   id_inmueble       Int
@@ -43,7 +43,6 @@ model cliente {
   persona        persona                @relation(fields: [id_persona], references: [id_persona], map: "fk_cliente_persona")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model detalle_pago {
   id_detalle_pago      Int         @id @default(autoincrement())
   id_pago              Int
@@ -81,7 +80,6 @@ model domicilio {
   @@index([id_persona], map: "idx_domicilio_persona")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model inmueble {
   id_inmueble          Int                      @id @default(autoincrement())
   id_domicilio         Int
@@ -114,7 +112,6 @@ model metodo_pago {
   detalle_pago   detalle_pago[]
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model pago {
   id_pago           Int              @id @default(autoincrement())
   id_alquiler       Int
@@ -198,17 +195,18 @@ model rol_permiso {
 }
 
 model usuario {
-  id_usuario     Int                    @id @default(autoincrement())
-  id_persona     Int                    @unique(map: "uq_usuario_persona")
-  nombre_usuario String                 @unique(map: "uq_usuario_nombre") @db.VarChar(60)
-  password_hash  String                 @db.VarChar(255)
-  fecha_alta     DateTime               @db.Date
-  fecha_baja     DateTime?              @db.Date
-  ultimo_acceso  DateTime?              @db.DateTime(0)
-  estado_usuario usuario_estado_usuario @default(ACTIVO)
-  alquiler       alquiler[]
-  persona        persona                @relation(fields: [id_persona], references: [id_persona], map: "fk_usuario_persona")
-  usuario_rol    usuario_rol[]
+  id_usuario            Int                    @id @default(autoincrement())
+  id_persona            Int                    @unique(map: "uq_usuario_persona")
+  nombre_usuario        String                 @unique(map: "uq_usuario_nombre") @db.VarChar(60)
+  password_hash         String                 @db.VarChar(255)
+  fecha_alta            DateTime               @db.Date
+  fecha_baja            DateTime?              @db.Date
+  ultimo_acceso         DateTime?              @db.DateTime(0)
+  estado_usuario        usuario_estado_usuario @default(ACTIVO)
+  alquiler              alquiler[]
+  persona               persona                @relation(fields: [id_persona], references: [id_persona], map: "fk_usuario_persona")
+  usuario_rol           usuario_rol[]
+  password_reset_token  password_reset_token[]
 }
 
 model usuario_rol {
@@ -221,6 +219,20 @@ model usuario_rol {
 
   @@id([id_usuario, id_rol])
   @@index([id_rol], map: "fk_usuario_rol_rol")
+}
+
+model password_reset_token {
+  id_password_reset_token Int       @id @default(autoincrement())
+  id_usuario              Int
+  token_hash              String    @unique(map: "uq_password_reset_token_hash") @db.Char(64)
+  fecha_creacion          DateTime  @default(now()) @db.DateTime(0)
+  fecha_expiracion        DateTime  @db.DateTime(0)
+  fecha_uso               DateTime? @db.DateTime(0)
+
+  usuario usuario @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade, map: "fk_password_reset_token_usuario")
+
+  @@index([id_usuario], map: "idx_password_reset_token_usuario")
+  @@index([fecha_expiracion], map: "idx_password_reset_token_expiracion")
 }
 
 enum persona_tipo_persona {
