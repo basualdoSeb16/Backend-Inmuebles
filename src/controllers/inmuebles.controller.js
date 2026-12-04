@@ -74,3 +74,19 @@ export const deleteInmueble = async (req, res, next) => {
   }
 };
 
+// POST: reactivar un inmueble.
+export const reactivarInmueble = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    const inmueble = await inmuebleService.reactivarInmueble(id);
+
+    res.status(200).json({
+      mensaje: "Inmueble reactivado correctamente",
+      inmueble,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

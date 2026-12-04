@@ -17,6 +17,7 @@ import {
   createInmueble,
   updateInmueble,
   deleteInmueble,
+  reactivarInmueble
 } from "../controllers/inmuebles.controller.js";
 
 const router = Router();
@@ -67,6 +68,16 @@ router.delete(
   validateInmuebleId,
   validateFields,
   deleteInmueble
+);
+
+// Reactivar un inmueble.
+router.post(
+  "/inmuebles/:id/reactivar",
+  verifyToken,
+  authorizePermission("INMUEBLES_EDITAR"),
+  validateInmuebleId,
+  validateFields,
+  reactivarInmueble
 );
 
 export default router;

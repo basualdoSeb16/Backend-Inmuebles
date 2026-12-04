@@ -36,10 +36,46 @@ export const findUserForUpdate = (id) => {
   });
 };
 
-// Busca una persona por ID.
-export const findPersonaById = (id) => {
-  return prisma.persona.findUnique({
-    where: { id_persona: id },
+// Obtiene las personas activas que pueden tener una cuenta de usuario.
+// Excluye clientes, propietarios y personas que ya tienen usuario.
+export const findAvailablePeopleForUser = () => {
+  return prisma.persona.findMany({
+    where: {
+      estado_persona: "ACTIVO",
+      fecha_baja: null,
+      cliente: { is: null },
+      propietario: { is: null },
+      usuario: { is: null },
+    },
+    select: {
+      id_persona: true,
+      tipo_persona: true,
+      tipo_documento: true,
+      nro_documento: true,
+      nombres: true,
+      apellidos: true,
+      razon_social: true,
+      email: true,
+    },
+    orderBy: [
+      { apellidos: "asc" },
+      { nombres: "asc" },
+      { razon_social: "asc" },
+    ],
+  });
+};
+
+// Busca una persona disponible para recibir una cuenta de usuario.
+export const findAvailablePersonaForUserById = (id) => {
+  return prisma.persona.findFirst({
+    where: {
+      id_persona: Number(id),
+      estado_persona: "ACTIVO",
+      fecha_baja: null,
+      cliente: { is: null },
+      propietario: { is: null },
+      usuario: { is: null },
+    },
   });
 };
 
@@ -131,15 +167,19 @@ export const transaction = (callback) => {
           data,
         }),
 
+      // Da de baja los roles activos del usuario.
       deactivateUserRoles: (id, fecha) =>
         tx.usuario_rol.updateMany({
           where: {
             id_usuario: id,
             fecha_baja: null,
           },
-          data: { fecha_baja: fecha },
+          data: {
+            fecha_baja: fecha,
+          },
         }),
 
+      // Busca una relación entre usuario y rol.
       findUserRole: (id_usuario, id_rol) =>
         tx.usuario_rol.findUnique({
           where: {
@@ -150,6 +190,25 @@ export const transaction = (callback) => {
           },
         }),
 
+      // Busca el último rol dado de baja que todavía esté activo.
+      findLastInactiveUserRole: (id_usuario) =>
+        tx.usuario_rol.findFirst({
+          where: {
+            id_usuario,
+            fecha_baja: { not: null },
+            rol: {
+              is: {
+                estado_rol: "ACTIVO",
+                fecha_baja: null,
+              },
+            },
+          },
+          orderBy: {
+            fecha_baja: "desc",
+          },
+        }),
+
+      // Reactiva una relación anterior.
       reactivateUserRole: (id_usuario, id_rol, fecha) =>
         tx.usuario_rol.update({
           where: {
@@ -164,18 +223,10 @@ export const transaction = (callback) => {
           },
         }),
 
+      // Crea una relación nueva.
       createUserRole: (data) =>
         tx.usuario_rol.create({
           data,
-        }),
-
-      deactivateUser: (id, fecha) =>
-        tx.usuario.update({
-          where: { id_usuario: id },
-          data: {
-            estado_usuario: "INACTIVO",
-            fecha_baja: fecha,
-          },
         }),
     };
 
@@ -207,7 +258,9 @@ export const deactivateUser = (id, fecha) => {
         id_usuario: id,
         fecha_baja: null,
       },
-      data: { fecha_baja: fecha },
+      data: {
+        fecha_baja: fecha,
+      },
     });
   });
 };

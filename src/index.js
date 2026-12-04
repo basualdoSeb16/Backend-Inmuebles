@@ -13,6 +13,8 @@ import pagoRoutes from "./routes/pagos.routes.js";
 import rolRoutes from "./routes/roles.routes.js";
 import permisoRoutes from "./routes/permisos.routes.js";
 import domicilioRoutes from "./routes/domicilios.routes.js";
+import metodoPagoRoutes from "./routes/metodos-pago.routes.js";
+import personaRoutes from "./routes/personas.routes.js";
 
 const app = express();
 
@@ -30,6 +32,8 @@ app.use("/api", pagoRoutes);
 app.use("/api", rolRoutes);
 app.use("/api", permisoRoutes);
 app.use("/api", domicilioRoutes);
+app.use("/api", metodoPagoRoutes);
+app.use("/api", personaRoutes);
 
 // Ruta para endpoints inexistentes.
 app.use((req, res) => {
@@ -47,13 +51,11 @@ app.use((err, req, res, next) => {
   let statusCode = 500;
   let message = "Error interno del servidor";
 
-  // Errores personalizados de la aplicación.
   if (err.statusCode) {
     statusCode = err.statusCode;
     message = err.message;
   }
 
-  // Errores conocidos de Prisma.
   if (err.code === "P2002") {
     statusCode = 409;
     message = "Ya existe un registro con esos datos";
@@ -69,7 +71,6 @@ app.use((err, req, res, next) => {
     message = "No se encontró el registro solicitado";
   }
 
-  // Validar que el código HTTP sea correcto.
   if (
     !Number.isInteger(statusCode) ||
     statusCode < 400 ||
@@ -79,12 +80,10 @@ app.use((err, req, res, next) => {
     message = "Error interno del servidor";
   }
 
-  // Registrar los errores internos en el servidor.
   if (statusCode >= 500) {
     console.error("Error interno del servidor:", err);
   }
 
-  // No exponer detalles internos en producción.
   if (
     statusCode >= 500 &&
     process.env.NODE_ENV === "production"

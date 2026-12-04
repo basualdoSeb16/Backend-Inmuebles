@@ -17,6 +17,7 @@ import {
   createDomicilio,
   updateDomicilio,
   deleteDomicilio,
+  reactivarDomicilio,
 } from "../controllers/domicilios.controller.js";
 
 const router = Router();
@@ -68,6 +69,16 @@ router.delete(
   validateDomicilioId,
   validateFields,
   deleteDomicilio
+);
+
+// Reactivar un domicilio.
+router.post(
+  "/domicilios/:id/reactivar",
+  verifyToken,
+  authorizePermission("DOMICILIOS_EDITAR"),
+  validateDomicilioId,
+  validateFields,
+  reactivarDomicilio
 );
 
 export default router;

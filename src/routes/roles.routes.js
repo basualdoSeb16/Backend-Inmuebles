@@ -17,6 +17,7 @@ import {
   createRole,
   updateRole,
   deleteRole,
+  reactivateRole,
 } from "../controllers/roles.controller.js";
 
 const router = Router();
@@ -58,6 +59,16 @@ router.patch(
   updateRoleValidators,
   validateFields,
   updateRole
+);
+
+// Recuperar un rol dado de baja.
+router.patch(
+  "/roles/:id/reactivar",
+  verifyToken,
+  authorizePermission("SEGURIDAD_GESTIONAR"),
+  validateRoleId,
+  validateFields,
+  reactivateRole
 );
 
 // Dar de baja un rol.

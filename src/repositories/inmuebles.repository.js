@@ -36,6 +36,23 @@ export const findByIdSimple = async (id) => {
   });
 };
 
+// Buscar si un domicilio ya está asociado a otro inmueble.
+// excludeId permite excluir el inmueble que estamos editando.
+export const findByDomicilio = async (id_domicilio, excludeId = null) => {
+  return await prisma.inmueble.findFirst({
+    where: {
+      id_domicilio,
+      ...(excludeId !== null
+        ? {
+            id_inmueble: {
+              not: excludeId,
+            },
+          }
+        : {}),
+    },
+  });
+};
+
 // Buscar un domicilio.
 export const findDomicilio = async (id_domicilio) => {
   return await prisma.domicilio.findUnique({
@@ -91,5 +108,19 @@ export const softDelete = async (id) => {
       estado_inmueble: "INACTIVO",
       fecha_baja: new Date(),
     },
+  });
+};
+
+// Reactiva un inmueble.
+export const reactivate = async (id) => {
+  return await prisma.inmueble.update({
+    where: {
+      id_inmueble: id,
+    },
+    data: {
+      estado_inmueble: "DISPONIBLE",
+      fecha_baja: null,
+    },
+    include: inmuebleRelations,
   });
 };

@@ -15,6 +15,7 @@ import {
 import {
   getUsers,
   getUserById,
+  getAvailablePeopleForUser,
   registerUser,
   loginUser,
   replaceUser,
@@ -30,6 +31,14 @@ router.post(
   loginValidators,
   validateFields,
   loginUser
+);
+
+// Consultar personas disponibles para crear usuarios.
+router.get(
+  "/personas/disponibles-usuario",
+  verifyToken,
+  authorizePermission("USUARIOS_GESTIONAR"),
+  getAvailablePeopleForUser
 );
 
 // Registrar usuarios: solamente Superadmin.

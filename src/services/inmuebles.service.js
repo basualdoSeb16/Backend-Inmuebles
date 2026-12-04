@@ -3,8 +3,14 @@ import AppError from "../utils/AppError.js";
 
 import * as inmuebleRepository from "../repositories/inmuebles.repository.js";
 
+
 // Comprueba que el domicilio y el propietario existan y estén activos.
-const validarRelaciones = async (id_domicilio, id_propietario) => {
+// También verifica que el domicilio no pertenezca a otro inmueble.
+const validarRelaciones = async (
+  id_domicilio,
+  id_propietario,
+  inmuebleActualId = null
+) => {
   const domicilio = await inmuebleRepository.findDomicilio(id_domicilio);
 
   if (!domicilio) {
@@ -16,6 +22,20 @@ const validarRelaciones = async (id_domicilio, id_propietario) => {
     domicilio.fecha_baja !== null
   ) {
     throw new AppError("No se puede asignar un domicilio inactivo", 400);
+  }
+
+  // Comprobar si el domicilio ya pertenece a otro inmueble.
+  const inmuebleExistente =
+    await inmuebleRepository.findByDomicilio(
+      id_domicilio,
+      inmuebleActualId
+    );
+
+  if (inmuebleExistente) {
+    throw new AppError(
+      "El domicilio seleccionado ya está asociado a otro inmueble",
+      409
+    );
   }
 
   const propietario = await inmuebleRepository.findPropietario(
@@ -133,14 +153,15 @@ export const updateInmueble = async (id, body) => {
     );
   }
 
-  // Si cambia el domicilio o el propietario, se comprueba que estén activos.
+  // Si cambia el domicilio o el propietario, validar las relaciones.
   if (
     Object.hasOwn(data, "id_domicilio") ||
     Object.hasOwn(data, "id_propietario")
   ) {
     await validarRelaciones(
       data.id_domicilio ?? actual.id_domicilio,
-      data.id_propietario ?? actual.id_propietario
+      data.id_propietario ?? actual.id_propietario,
+      id
     );
   }
 
@@ -182,6 +203,50 @@ export const deleteInmueble = async (id) => {
 
   try {
     return await inmuebleRepository.softDelete(id);
+  } catch (error) {
+    if (error.code === "P2025") {
+      throw new AppError("El inmueble solicitado no existe", 404);
+    }
+
+    throw error;
+  }
+};
+
+// Reactiva un inmueble dado de baja.
+export const reactivarInmueble = async (id) => {
+  const inmueble = await inmuebleRepository.findByIdSimple(id);
+
+  if (!inmueble) {
+    throw new AppError("El inmueble solicitado no existe", 404);
+  }
+
+  if (
+    inmueble.estado_inmueble !== "INACTIVO" &&
+    inmueble.fecha_baja === null
+  ) {
+    throw new AppError("El inmueble ya está activo", 400);
+  }
+
+  // Comprueba que el domicilio y el propietario estén activos.
+  await validarRelaciones(
+    inmueble.id_domicilio,
+    inmueble.id_propietario,
+    id
+  );
+
+  // Comprueba que no tenga un alquiler pendiente o vigente.
+  const alquilerActivo =
+    await inmuebleRepository.findAlquilerActivo(id);
+
+  if (alquilerActivo) {
+    throw new AppError(
+      "No se puede reactivar un inmueble con un alquiler pendiente o vigente",
+      400
+    );
+  }
+
+  try {
+    return await inmuebleRepository.reactivate(id);
   } catch (error) {
     if (error.code === "P2025") {
       throw new AppError("El inmueble solicitado no existe", 404);
